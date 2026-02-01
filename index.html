@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All In One To-Do App</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: "Poppins", Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Container */
+.container {
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 16px;
+  width: 360px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  display: none;
+  animation: fadeIn 0.4s ease-in-out;
+}
+
+.container.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+/* Inputs */
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  outline: none;
+  transition: 0.3s;
+}
+
+input:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 6px rgba(102,126,234,0.4);
+}
+
+/* Buttons */
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 10px;
+  font-weight: 600;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+}
+
+.btn-green {
+  background: linear-gradient(135deg, #43cea2, #185a9d);
+  color: white;
+}
+
+.btn-blue {
+  background: linear-gradient(135deg, #36d1dc, #5b86e5);
+  color: white;
+}
+
+.btn-red {
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  color: white;
+}
+
+/* Todo List */
+ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 15px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+li {
+  background: #f8f9ff;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+li span {
+  cursor: pointer;
+}
+
+li.completed {
+  text-decoration: line-through;
+  color: #999;
+  background: #ececec;
+}
+
+/* Action Buttons */
+.actions button {
+  width: auto;
+  padding: 6px 10px;
+  margin-left: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Toast */
+.toast {
+  visibility: hidden;
+  min-width: 240px;
+  background: #333;
+  color: white;
+  text-align: center;
+  border-radius: 12px;
+  padding: 12px;
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: 0.4s;
+}
+
+.toast.show {
+  visibility: visible;
+  opacity: 1;
+  bottom: 60px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIGNUP -->
+<div class="container" id="signupBox">
+  <h2>✨ Signup</h2>
+  <input type="text" id="suUser" placeholder="Username">
+  <input type="password" id="suPass" placeholder="Password">
+  <button class="btn-green" onclick="signup()">Signup</button>
+  <button class="btn-blue" onclick="showLogin()">Go to Login</button>
+</div>
+
+<!-- LOGIN -->
+<div class="container" id="loginBox">
+  <h2>🔐 Login</h2>
+  <input type="text" id="liUser" placeholder="Username">
+  <input type="password" id="liPass" placeholder="Password">
+  <button class="btn-blue" onclick="login()">Login</button>
+  <button class="btn-green" onclick="showSignup()">Go to Signup</button>
+</div>
+
+<!-- TODO -->
+<div class="container" id="todoBox">
+  <h2>✅ To-Do List</h2>
+  <input type="text" id="taskInput" placeholder="Enter task">
+  <button class="btn-green" onclick="addTask()">Add Task</button>
+  <ul id="taskList"></ul>
+  <button class="btn-red" onclick="logout()">Logout</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const signupBox = document.getElementById("signupBox");
+const loginBox = document.getElementById("loginBox");
+const todoBox = document.getElementById("todoBox");
+const taskList = document.getElementById("taskList");
+
+function showToast(msg, success=true) {
+  const toast = document.getElementById("toast");
+  toast.style.background = success ? "#4CAF50" : "#f44336";
+  toast.textContent = msg;
+  toast.className = "toast show";
+  setTimeout(() => toast.className = "toast", 2000);
+}
+
+function showSignup() {
+  signupBox.classList.add("active");
+  loginBox.classList.remove("active");
+  todoBox.classList.remove("active");
+}
+
+function showLogin() {
+  loginBox.classList.add("active");
+  signupBox.classList.remove("active");
+  todoBox.classList.remove("active");
+}
+
+function showTodo() {
+  todoBox.classList.add("active");
+  signupBox.classList.remove("active");
+  loginBox.classList.remove("active");
+}
+
+/* AUTH */
+function signup() {
+  const u = suUser.value.trim();
+  const p = suPass.value.trim();
+  if(!u || !p) return showToast("Fill all fields", false);
+  localStorage.setItem("user", JSON.stringify({u,p}));
+  showToast("Signup successful");
+  showLogin();
+}
+
+function login() {
+  const u = liUser.value.trim();
+  const p = liPass.value.trim();
+  const user = JSON.parse(localStorage.getItem("user"));
+  if(!user) return showToast("Signup first", false);
+  if(u === user.u && p === user.p) {
+    localStorage.setItem("loggedIn","true");
+    showToast("Login successful");
+    loadTasks();
+    showTodo();
+  } else showToast("Invalid credentials", false);
+}
+
+function logout() {
+  localStorage.setItem("loggedIn","false");
+  showToast("Logged out");
+  showLogin();
+}
+
+/* TODO */
+function addTask() {
+  const text = taskInput.value.trim();
+  if(!text) return showToast("Enter task", false);
+  createTask(text);
+  saveTasks();
+  taskInput.value="";
+}
+
+function createTask(text, completed=false) {
+  const li = document.createElement("li");
+  if(completed) li.classList.add("completed");
+  li.innerHTML = `
+    <span onclick="toggleTask(this)">${text}</span>
+    <div class="actions">
+      <button class="btn-blue" onclick="editTask(this)">Edit</button>
+      <button class="btn-red" onclick="deleteTask(this)">Del</button>
+    </div>`;
+  taskList.appendChild(li);
+}
+
+function toggleTask(el) {
+  el.parentElement.classList.toggle("completed");
+  saveTasks();
+}
+
+function editTask(btn) {
+  const span = btn.parentElement.previousElementSibling;
+  const text = prompt("Edit task", span.textContent);
+  if(text) span.textContent = text;
+  saveTasks();
+}
+
+function deleteTask(btn) {
+  btn.parentElement.parentElement.remove();
+  saveTasks();
+}
+
+function saveTasks() {
+  const tasks = [];
+  taskList.querySelectorAll("li").forEach(li=>{
+    tasks.push({
+      text: li.querySelector("span").textContent,
+      completed: li.classList.contains("completed")
+    });
+  });
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function loadTasks() {
+  taskList.innerHTML="";
+  const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks.forEach(t => createTask(t.text, t.completed));
+}
+
+/* INIT */
+if(localStorage.getItem("loggedIn")==="true") {
+  loadTasks();
+  showTodo();
+} else {
+  showSignup();
+}
+</script>
+
+</body>
+</html>
